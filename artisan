@@ -1,0 +1,15 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+$app = require __DIR__.'/bootstrap/app.php';
+$command = $argv[1] ?? 'list';
+
+if ($command === 'test') {
+    fwrite(STDERR, "artisan test requires vendor/ (phpunit) to be installed.\n");
+    exit(1);
+}
+
+echo "Vaulter Cloud artisan scaffold ({$command})\n";
+exit(0);
