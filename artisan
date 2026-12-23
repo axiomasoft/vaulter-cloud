@@ -3,13 +3,22 @@
 
 declare(strict_types=1);
 
-$app = require __DIR__.'/bootstrap/app.php';
-$command = $argv[1] ?? 'list';
+use App\Providers\AppServiceProvider;
 
-if ($command === 'test') {
-    fwrite(STDERR, "artisan test requires vendor/ (phpunit) to be installed.\n");
-    exit(1);
+require __DIR__.'/vendor/autoload.php';
+
+switch ($argv[1] ?? 'list') {
+    case 'test':
+        chdir(__DIR__);
+        passthru(implode(' ', array_map('escapeshellarg', [PHP_BINARY, 'vendor/bin/pest', ...array_slice($argv, 2)])), $status);
+        exit($status);
+    case 'migrate':
+        $db = AppServiceProvider::connection();
+        $db->beginTransaction();
+        AppServiceProvider::migrate($db);
+        $db->commit();
+        exit(0);
+    default:
+        echo "Vaulter Cloud\n  test\n  migrate\n";
+        exit(isset($argv[1]) ? 1 : 0);
 }
-
-echo "Vaulter Cloud artisan scaffold ({$command})\n";
-exit(0);

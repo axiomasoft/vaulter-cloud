@@ -21,7 +21,7 @@ return [
             id TEXT PRIMARY KEY,
             owner_account_id TEXT NOT NULL,
             tenant_id TEXT NOT NULL,
-            kind TEXT NOT NULL DEFAULT "personal",
+            kind TEXT NOT NULL DEFAULT \'personal\',
             drive_id TEXT NOT NULL,
             created_at TEXT NOT NULL,
             UNIQUE (owner_account_id, kind),

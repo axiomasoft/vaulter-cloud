@@ -121,6 +121,11 @@ final class OfflinePolicy
             return ['allowed' => false, 'reason' => 'device_revoked', 'require_reauth' => true];
         }
 
+        $issued = $this->grants[$grant['device_id']] ?? null;
+        if ($issued === null || $issued !== $grant || $now < $issued['issued_at']) {
+            return ['allowed' => false, 'reason' => 'invalid_grant', 'require_reauth' => true];
+        }
+
         $currentVersion = $this->currentPolicyVersion($grant['workspace_id']);
         if ($grant['policy_version'] !== $currentVersion) {
             return ['allowed' => false, 'reason' => 'policy_changed', 'require_reauth' => true];

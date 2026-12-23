@@ -39,6 +39,8 @@ final class OfflineRevocationTest extends TestCase
         $this->assertSame(false, $expired['allowed']);
         $this->assertSame('offline_expired', $expired['reason']);
 
+        $tampered = array_replace($grant, ['offline_until' => 9999]);
+        $this->assertFalse($policy->evaluateAccess($tampered, 1601, true, false)['allowed']);
         $policy->bumpPolicyVersion('ws-1');
         $changed = $policy->evaluateAccess($grant, 1200, true, true);
         $this->assertSame(false, $changed['allowed']);

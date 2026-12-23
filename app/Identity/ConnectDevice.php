@@ -38,6 +38,10 @@ final class ConnectDevice
             throw new \InvalidArgumentException('authorization parameters must not be empty');
         }
 
+        if (isset($this->authRequests[$state])) {
+            throw new \RuntimeException('duplicate_state');
+        }
+
         $record = [
             'issuer' => $issuer,
             'redirect_uri' => $redirectUri,
@@ -70,7 +74,7 @@ final class ConnectDevice
         if ($req['consumed']) {
             throw new \RuntimeException('replayed_state');
         }
-        if ($now > $req['expires_at']) {
+        if ($now >= $req['expires_at']) {
             throw new \RuntimeException('expired_state');
         }
         if ($req['issuer'] !== $issuer) {
@@ -86,7 +90,7 @@ final class ConnectDevice
 
         $this->authRequests[$state]['consumed'] = true;
 
-        $accountKey = $issuer.'|'.$subject;
+        $accountKey = json_encode([$issuer, $subject], JSON_THROW_ON_ERROR);
         if (!isset($this->accountsByKey[$accountKey])) {
             $this->accountsByKey[$accountKey] = [
                 'id' => 'acc_'.substr(hash('sha256', $accountKey), 0, 16),
