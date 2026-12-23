@@ -1,6 +1,6 @@
 {
     "name": "vaulter/cloud",
-    "description": "Vaulter Cloud identity and workspace host (SY01)",
+    "description": "Vaulter Cloud identity, workspace host, and sync v1 integration (SY01, SY03)",
     "type": "project",
     "license": "proprietary",
     "require": {

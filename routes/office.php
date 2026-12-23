@@ -30,4 +30,16 @@ return [
         'handler' => 'workspaceCapabilities',
         'requires_session' => true,
     ],
+    [
+        'method' => 'POST',
+        'path' => '/sync/v1/commands',
+        'handler' => 'submitSyncCommand',
+        'requires_session' => true,
+    ],
+    [
+        'method' => 'GET',
+        'path' => '/sync/v1/operations/{operationId}',
+        'handler' => 'syncOperationStatus',
+        'requires_session' => true,
+    ],
 ];
