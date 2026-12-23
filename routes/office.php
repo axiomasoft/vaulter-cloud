@@ -54,4 +54,22 @@ return [
         'handler' => 'syncRecoveryStatus',
         'requires_session' => true,
     ],
+    [
+        'method' => 'POST',
+        'path' => '/sync/v1/merge/preview',
+        'handler' => 'previewMerge',
+        'requires_session' => true,
+    ],
+    [
+        'method' => 'POST',
+        'path' => '/sync/v1/merge/plans/{planId}/commit',
+        'handler' => 'commitMerge',
+        'requires_session' => true,
+    ],
+    [
+        'method' => 'GET',
+        'path' => '/sync/v1/merge/plans/{planId}',
+        'handler' => 'mergePlanStatus',
+        'requires_session' => true,
+    ],
 ];
