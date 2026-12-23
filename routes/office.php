@@ -42,4 +42,16 @@ return [
         'handler' => 'syncOperationStatus',
         'requires_session' => true,
     ],
+    [
+        'method' => 'GET',
+        'path' => '/office/v1/devices/{id}/offline-policy',
+        'handler' => 'deviceOfflinePolicy',
+        'requires_session' => true,
+    ],
+    [
+        'method' => 'GET',
+        'path' => '/sync/v1/recovery/status',
+        'handler' => 'syncRecoveryStatus',
+        'requires_session' => true,
+    ],
 ];
