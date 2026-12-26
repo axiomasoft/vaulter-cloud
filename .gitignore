@@ -1,4 +1,43 @@
+# PHP
 /vendor/
+/packages/*/vendor/
+/composer.lock
+/.phpunit.cache/
+/.phpunit.result.cache
+/build/
+
+# Logs / Env / OS
+*.log
 .env
-.phpunit.result.cache
-storage/logs/*.log
+.env.*
+!/.env.example
+.DS_Store
+__pycache__/
+
+# Coverage
+/coverage/
+/coverage.xml
+/clover.xml
+
+# AI agent and tool configuration
+.claude/
+.cursor/
+.codex/
+.agents/
+.grok/
+.gemini/
+.serena/
+.windsurf/
+.aider*
+.continue/
+.swissknife/
+.swissknifeman/
+.swissknife*.json
+.skm*/
+.mcp.json
+.mcp.json.*
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+GEMINI.md
+*.last
