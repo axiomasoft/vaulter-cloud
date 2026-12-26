@@ -20,12 +20,16 @@ use Vaulter\Configuration\DatabaseOptions;
 #[Internal]
 final class CloudWorkspaceOwner extends Model
 {
+    #[Override]
     public $incrementing = false;
 
+    #[Override]
     protected $keyType = 'string';
 
+    #[Override]
     public $timestamps = false;
 
+    #[Override]
     protected $guarded = [];
 
     #[Override]

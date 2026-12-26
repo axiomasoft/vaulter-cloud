@@ -160,11 +160,20 @@ paths:
                 platform: { type: string }
                 issuer: { type: string }
       responses:
-        "201": { description: Enrolled device, personal workspace, connection, and signed offline grant }
-        "400": { description: Unknown state or redirect_uri mismatch, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
-        "401": { description: PKCE verification failed, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
-        "409": { description: State replay rejected, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
-        "410": { description: Authorization state expired, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
+        "201":
+          description: "Enrolled device, personal workspace, connection, and signed offline grant"
+        "400":
+          description: "Unknown state or redirect_uri mismatch"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "401":
+          description: "PKCE verification failed"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "409":
+          description: "State replay rejected"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "410":
+          description: "Authorization state expired"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
 
   /office/workspaces:
     get:
@@ -183,7 +192,9 @@ paths:
                   workspaces:
                     type: array
                     items: { $ref: "#/components/schemas/Workspace" }
-        "401": { description: Authentication required, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
+        "401":
+          description: "Authentication required"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
 
   /office/workspaces/personal:
     post:
@@ -208,7 +219,9 @@ paths:
                 required: [workspace]
                 properties:
                   workspace: { $ref: "#/components/schemas/Workspace" }
-        "401": { description: Authentication required, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
+        "401":
+          description: "Authentication required"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
 
   /office/workspaces/{workspace}/capabilities:
     get:
@@ -221,8 +234,11 @@ paths:
           required: true
           schema: { type: string }
       responses:
-        "200": { description: Workspace capabilities including offline block }
-        "404": { description: Workspace not found or inaccessible, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
+        "200":
+          description: "Workspace capabilities including offline block"
+        "404":
+          description: "Workspace not found or inaccessible"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
 
   /office/devices:
     get:
@@ -267,8 +283,12 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Device" }
-        "404": { description: Workspace not found, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
-        "422": { description: Invalid device payload, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
+        "404":
+          description: "Workspace not found"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "422":
+          description: "Invalid device payload"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
 
   /office/devices/{device}:
     delete:
@@ -281,8 +301,11 @@ paths:
           required: true
           schema: { type: string }
       responses:
-        "200": { description: Revoked device summary }
-        "404": { description: Active device not found, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
+        "200":
+          description: "Revoked device summary"
+        "404":
+          description: "Active device not found"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
 
   /office/devices/{device}/offline-policy:
     get:
@@ -304,8 +327,12 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/OfflineGrant" }
-        "401": { description: Device revoked, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
-        "404": { description: Device or workspace not found, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
+        "401":
+          description: "Device revoked"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "404":
+          description: "Device or workspace not found"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
 
   /office/workspaces/{workspace}/offline-policy:
     put:
@@ -327,10 +354,17 @@ paths:
               properties:
                 profile: { $ref: "#/components/schemas/OfflineProfile" }
       responses:
-        "200": { description: Updated workspace offline policy }
-        "403": { description: Insufficient workspace role, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
-        "404": { description: Workspace not found, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
-        "422": { description: Invalid offline profile, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
+        "200":
+          description: "Updated workspace offline policy"
+        "403":
+          description: "Insufficient workspace role"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "404":
+          description: "Workspace not found"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "422":
+          description: "Invalid offline profile"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
 
   /sync/commands:
     post:
@@ -355,12 +389,22 @@ paths:
                 generation: { type: integer, minimum: 1 }
                 payload: { type: object }
       responses:
-        "200": { description: Idempotent duplicate replay returning stored receipt }
-        "201": { description: Applied command receipt with ETag }
-        "401": { description: Revoked or missing device credentials, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
-        "409": { description: Payload digest mismatch or generation mismatch, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
-        "412": { description: Stale remote revision, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
-        "413": { description: Payload too large, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
+        "200":
+          description: "Idempotent duplicate replay returning stored receipt"
+        "201":
+          description: "Applied command receipt with ETag"
+        "401":
+          description: "Revoked or missing device credentials"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "409":
+          description: "Payload digest mismatch or generation mismatch"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "412":
+          description: "Stale remote revision"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "413":
+          description: "Payload too large"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
 
   /sync/operations/{operationId}:
     get:
@@ -373,8 +417,11 @@ paths:
           required: true
           schema: { type: string }
       responses:
-        "200": { description: Operation receipt }
-        "404": { description: Operation not found, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
+        "200":
+          description: "Operation receipt"
+        "404":
+          description: "Operation not found"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
 
   /sync/changes:
     get:
@@ -395,9 +442,14 @@ paths:
           required: false
           schema: { type: integer, minimum: 1 }
       responses:
-        "200": { description: Delta change feed page }
-        "400": { description: Invalid cursor, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
-        "409": { description: Generation mismatch, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
+        "200":
+          description: "Delta change feed page"
+        "400":
+          description: "Invalid cursor"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "409":
+          description: "Generation mismatch"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
 
   /sync/recovery/status:
     get:
@@ -414,7 +466,8 @@ paths:
           required: false
           schema: { type: string }
       responses:
-        "200": { description: Active generation and queue reconciliation status }
+        "200":
+          description: "Active generation and queue reconciliation status"
 
   /sync/recovery/restore:
     post:
@@ -433,8 +486,11 @@ paths:
                 last_receipt_seq: { type: integer, minimum: 0 }
                 reason: { type: string, maxLength: 255 }
       responses:
-        "201": { description: Newly activated sync generation }
-        "403": { description: Insufficient workspace role, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
+        "201":
+          description: "Newly activated sync generation"
+        "403":
+          description: "Insufficient workspace role"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
 
   /sync/merge/preview:
     post:
@@ -459,7 +515,8 @@ paths:
                   items: { type: string }
                 metadata: { type: object }
       responses:
-        "201": { description: Persisted merge plan with ETag }
+        "201":
+          description: "Persisted merge plan with ETag"
 
   /sync/merge/plans/{plan}:
     get:
@@ -472,8 +529,11 @@ paths:
           required: true
           schema: { type: string }
       responses:
-        "200": { description: Merge plan status }
-        "404": { description: Plan not found, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
+        "200":
+          description: "Merge plan status"
+        "404":
+          description: "Plan not found"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
 
   /sync/merge/plans/{plan}/commit:
     post:
@@ -509,10 +569,22 @@ paths:
                       content_digest: { type: [string, "null"] }
                 payload: { type: object }
       responses:
-        "200": { description: Duplicate idempotent commit replay }
-        "201": { description: Committed merge result with ETag }
-        "404": { description: Foreign or missing merge plan, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
-        "409": { description: Digest mismatch, generation mismatch, or payload digest mismatch, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
-        "410": { description: Plan expired or already consumed, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
-        "412": { description: Stale remote revision, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
-        "428": { description: Missing strong If-Match precondition, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
+        "200":
+          description: "Duplicate idempotent commit replay"
+        "201":
+          description: "Committed merge result with ETag"
+        "404":
+          description: "Foreign or missing merge plan"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "409":
+          description: "Digest mismatch, generation mismatch, or payload digest mismatch"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "410":
+          description: "Plan expired or already consumed"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "412":
+          description: "Stale remote revision"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "428":
+          description: "Missing strong If-Match precondition"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }

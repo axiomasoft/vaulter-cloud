@@ -8,7 +8,7 @@ use Vaulter\Cloud\Configuration\CloudOptions;
 use Vaulter\Cloud\Data\CloudProblem;
 
 /**
- * Validates OAuth redirect_uri against the configured allowlist without parse_url().
+ * Validates OAuth redirect_uri against the configured allowlist using strict RFC 3986 matching.
  */
 final readonly class RedirectUriValidator
 {
