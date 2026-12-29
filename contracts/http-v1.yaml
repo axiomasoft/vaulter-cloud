@@ -1,0 +1,590 @@
+openapi: 3.1.0
+info:
+  title: Vaulter Cloud Control Plane & Sync API v1
+  version: 1.0.0
+  description: >-
+    Canonical HTTP v1 contract for Vaulter Cloud multi-device identity, workspaces,
+    OAuth 2.0 PKCE S256 device enrollment, signed offline policy grants, idempotent
+    sync commands, cursor delta change feeds, snapshot recovery, and two-phase merge.
+servers:
+  - url: /api/vaulter-cloud/v1
+    description: Canonical Vaulter Cloud v1 mount prefix
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+    deviceId:
+      type: apiKey
+      in: header
+      name: X-Vaulter-Device-Id
+    deviceGeneration:
+      type: apiKey
+      in: header
+      name: X-Vaulter-Token-Generation
+
+  parameters:
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      description: Strong entity tag matching the expected remote revision. Also accepts X-Vaulter-If-Match.
+      schema:
+        type: string
+
+  schemas:
+    ProblemDetails:
+      type: object
+      required: [type, title, status, code, detail, retryable, request_id, meta]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        code:
+          type: string
+        detail:
+          type: string
+        retryable:
+          type: string
+          enum: [never, immediately, with_backoff, after_reauth]
+        request_id:
+          type: string
+        errors:
+          type: [object, "null"]
+        meta:
+          type: object
+
+    OfflineProfile:
+      type: string
+      enum:
+        - local-only
+        - personal-cloud
+        - company-online
+        - company-offline
+
+    Workspace:
+      type: object
+      required: [id, tenant_id, owner_account_id, drive_id, kind, name, rights_version, policy_version, offline_profile, role, created_at]
+      properties:
+        id: { type: string }
+        tenant_id: { type: string }
+        owner_account_id: { type: string }
+        drive_id: { type: string }
+        kind: { type: string, enum: [personal, team, organization] }
+        name: { type: string }
+        rights_version: { type: integer }
+        policy_version: { type: integer }
+        offline_profile: { $ref: "#/components/schemas/OfflineProfile" }
+        role: { type: string, enum: [owner, admin, editor, viewer] }
+        created_at: { type: string, format: date-time }
+
+    Device:
+      type: object
+      required: [id, tenant_id, account_id, workspace_id, name, platform, token_generation, created_at]
+      properties:
+        id: { type: string }
+        tenant_id: { type: string }
+        account_id: { type: string }
+        workspace_id: { type: string }
+        name: { type: string }
+        platform: { type: string }
+        token_generation: { type: integer, minimum: 1 }
+        revoked_at: { type: [string, "null"], format: date-time }
+        last_seen_at: { type: [string, "null"], format: date-time }
+        created_at: { type: string, format: date-time }
+
+    OfflineGrant:
+      type: object
+      required: [id, device_id, workspace_id, profile, policy_version, persistent_local_copy, issued_at, expires_at, offline_until, signature]
+      properties:
+        id: { type: string }
+        device_id: { type: string }
+        workspace_id: { type: string }
+        profile: { $ref: "#/components/schemas/OfflineProfile" }
+        policy_version: { type: integer, minimum: 1 }
+        persistent_local_copy: { type: boolean }
+        issued_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        offline_until: { type: integer }
+        revoked_at: { type: [string, "null"], format: date-time }
+        signature: { type: string }
+
+paths:
+  /office/oauth/authorize:
+    post:
+      operationId: cloudOAuthAuthorize
+      summary: Begin OAuth 2.0 PKCE S256 device authorization
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [redirect_uri, code_challenge, state]
+              properties:
+                redirect_uri: { type: string }
+                code_challenge: { type: string, minLength: 43, maxLength: 128 }
+                code_challenge_method: { type: string, enum: [S256] }
+                state: { type: string, minLength: 1, maxLength: 128 }
+                issuer: { type: string }
+                ttl_seconds: { type: integer, minimum: 30, maximum: 3600 }
+      responses:
+        "201": { description: Persisted PKCE authorization request }
+        "401": { description: Authentication required, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
+        "409": { description: Duplicate OAuth state, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
+        "413": { description: Payload too large, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
+        "422": { description: Validation error, content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } } }
+
+  /office/oauth/token:
+    post:
+      operationId: cloudOAuthToken
+      summary: Exchange persisted PKCE S256 state and verifier for enrolled device credentials
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [state, redirect_uri, code_verifier, device_name]
+              properties:
+                state: { type: string }
+                redirect_uri: { type: string }
+                code_verifier: { type: string, minLength: 43, maxLength: 128 }
+                device_name: { type: string, minLength: 1, maxLength: 255 }
+                platform: { type: string }
+                issuer: { type: string }
+      responses:
+        "201":
+          description: "Enrolled device, personal workspace, connection, and signed offline grant"
+        "400":
+          description: "Unknown state or redirect_uri mismatch"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "401":
+          description: "PKCE verification failed"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "409":
+          description: "State replay rejected"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "410":
+          description: "Authorization state expired"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+
+  /office/workspaces:
+    get:
+      operationId: cloudWorkspacesList
+      summary: List active workspaces accessible to the authenticated account
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Active workspaces list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [workspaces]
+                properties:
+                  workspaces:
+                    type: array
+                    items: { $ref: "#/components/schemas/Workspace" }
+        "401":
+          description: "Authentication required"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+
+  /office/workspaces/personal:
+    post:
+      operationId: cloudWorkspacesEnsurePersonal
+      summary: Idempotently provision the personal workspace and backing Vaulter Drive
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, maxLength: 255 }
+      responses:
+        "200":
+          description: Personal workspace
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [workspace]
+                properties:
+                  workspace: { $ref: "#/components/schemas/Workspace" }
+        "401":
+          description: "Authentication required"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+
+  /office/workspaces/{workspace}/capabilities:
+    get:
+      operationId: cloudWorkspaceCapabilities
+      summary: Read workspace drives, sync generation, protocol versions, and offline capabilities
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: workspace
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: "Workspace capabilities including offline block"
+        "404":
+          description: "Workspace not found or inaccessible"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+
+  /office/devices:
+    get:
+      operationId: cloudDevicesList
+      summary: List devices registered to the authenticated account
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: workspace_id
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        "200":
+          description: Account devices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [devices]
+                properties:
+                  devices:
+                    type: array
+                    items: { $ref: "#/components/schemas/Device" }
+    post:
+      operationId: cloudDevicesRegister
+      summary: Register a new device bound to an authorized workspace
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [workspace_id, name]
+              properties:
+                workspace_id: { type: string }
+                name: { type: string, minLength: 1, maxLength: 255 }
+                platform: { type: string, maxLength: 64 }
+      responses:
+        "201":
+          description: Registered device
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Device" }
+        "404":
+          description: "Workspace not found"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "422":
+          description: "Invalid device payload"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+
+  /office/devices/{device}:
+    delete:
+      operationId: cloudDevicesRevoke
+      summary: Atomically revoke a device, bump token_generation, and invalidate connections and offline grants
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: device
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: "Revoked device summary"
+        "404":
+          description: "Active device not found"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+
+  /office/devices/{device}/offline-policy:
+    get:
+      operationId: cloudDeviceOfflinePolicy
+      summary: Read the signed offline lease grant for a device and workspace
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: device
+          in: path
+          required: true
+          schema: { type: string }
+        - name: workspace_id
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        "200":
+          description: Signed offline grant
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OfflineGrant" }
+        "401":
+          description: "Device revoked"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "404":
+          description: "Device or workspace not found"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+
+  /office/workspaces/{workspace}/offline-policy:
+    put:
+      operationId: cloudWorkspaceOfflinePolicyUpdate
+      summary: Update workspace offline profile and bump policy_version
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: workspace
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [profile]
+              properties:
+                profile: { $ref: "#/components/schemas/OfflineProfile" }
+      responses:
+        "200":
+          description: "Updated workspace offline policy"
+        "403":
+          description: "Insufficient workspace role"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "404":
+          description: "Workspace not found"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "422":
+          description: "Invalid offline profile"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+
+  /sync/commands:
+    post:
+      operationId: cloudSyncCommandSubmit
+      summary: Submit an idempotent sync command with SHA-256 fingerprint, generation guard, and expected_remote check
+      security: [{ bearerAuth: [], deviceId: [], deviceGeneration: [] }]
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [operation_id, command_type, resource_id, generation]
+              properties:
+                operation_id: { type: string, minLength: 1, maxLength: 255 }
+                command_type: { type: string, enum: [folder.create, file.commit, node.rename, node.move, node.delete, document.update] }
+                resource_id: { type: string, minLength: 1, maxLength: 255 }
+                parent_id: { type: [string, "null"] }
+                expected_remote: { type: [string, "null"] }
+                generation: { type: integer, minimum: 1 }
+                payload: { type: object }
+      responses:
+        "200":
+          description: "Idempotent duplicate replay returning stored receipt"
+        "201":
+          description: "Applied command receipt with ETag"
+        "401":
+          description: "Revoked or missing device credentials"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "409":
+          description: "Payload digest mismatch or generation mismatch"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "412":
+          description: "Stale remote revision"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "413":
+          description: "Payload too large"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+
+  /sync/operations/{operationId}:
+    get:
+      operationId: cloudSyncOperationShow
+      summary: Look up a persisted sync operation receipt scoped to tenant and workspace
+      security: [{ bearerAuth: [], deviceId: [], deviceGeneration: [] }]
+      parameters:
+        - name: operationId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: "Operation receipt"
+        "404":
+          description: "Operation not found"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+
+  /sync/changes:
+    get:
+      operationId: cloudSyncChangesList
+      summary: Cursor-based delta change feed fenced by active sync generation
+      security: [{ bearerAuth: [], deviceId: [], deviceGeneration: [] }]
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 500, default: 100 }
+        - name: generation
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: "Delta change feed page"
+        "400":
+          description: "Invalid cursor"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "409":
+          description: "Generation mismatch"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+
+  /sync/recovery/status:
+    get:
+      operationId: cloudSyncRecoveryStatus
+      summary: Inspect active sync generation and evaluate pending client queue against receipt checkpoints
+      security: [{ bearerAuth: [], deviceId: [], deviceGeneration: [] }]
+      parameters:
+        - name: client_generation
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1 }
+        - name: pending_operations
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        "200":
+          description: "Active generation and queue reconciliation status"
+
+  /sync/recovery/restore:
+    post:
+      operationId: cloudSyncRecoveryRestore
+      summary: Advance workspace sync generation after snapshot restore to block stale replay
+      security: [{ bearerAuth: [], deviceId: [], deviceGeneration: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [snapshot_id]
+              properties:
+                snapshot_id: { type: string, minLength: 1, maxLength: 255 }
+                last_receipt_seq: { type: integer, minimum: 0 }
+                reason: { type: string, maxLength: 255 }
+      responses:
+        "201":
+          description: "Newly activated sync generation"
+        "403":
+          description: "Insufficient workspace role"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+
+  /sync/merge/preview:
+    post:
+      operationId: cloudSyncMergePreview
+      summary: Create a persisted, HMAC-signed, TTL-bounded merge plan bound to tenant, workspace, device, and actor
+      security: [{ bearerAuth: [], deviceId: [], deviceGeneration: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resource_id, base_revision, local_revision, expected_remote]
+              properties:
+                resource_id: { type: string }
+                profile_id: { type: string }
+                base_revision: { type: string }
+                local_revision: { type: string }
+                expected_remote: { type: string }
+                conflicts:
+                  type: array
+                  items: { type: string }
+                metadata: { type: object }
+      responses:
+        "201":
+          description: "Persisted merge plan with ETag"
+
+  /sync/merge/plans/{plan}:
+    get:
+      operationId: cloudSyncMergePlanShow
+      summary: Read a persisted merge plan scoped to the owning actor, device, workspace, and tenant
+      security: [{ bearerAuth: [], deviceId: [], deviceGeneration: [] }]
+      parameters:
+        - name: plan
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: "Merge plan status"
+        "404":
+          description: "Plan not found"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+
+  /sync/merge/plans/{plan}/commit:
+    post:
+      operationId: cloudSyncMergePlanCommit
+      summary: Conditionally commit a merge plan verifying expiry, actor/device binding, digest, decisions, and If-Match
+      security: [{ bearerAuth: [], deviceId: [], deviceGeneration: [] }]
+      parameters:
+        - name: plan
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [operation_id, plan_digest, decisions]
+              properties:
+                operation_id: { type: string }
+                plan_digest: { type: string }
+                expected_remote: { type: string }
+                generation: { type: integer, minimum: 1 }
+                decisions:
+                  type: array
+                  items:
+                    type: object
+                    required: [conflict_id, choice]
+                    properties:
+                      conflict_id: { type: string }
+                      choice: { type: string, enum: [local, remote, manual] }
+                      content_digest: { type: [string, "null"] }
+                payload: { type: object }
+      responses:
+        "200":
+          description: "Duplicate idempotent commit replay"
+        "201":
+          description: "Committed merge result with ETag"
+        "404":
+          description: "Foreign or missing merge plan"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "409":
+          description: "Digest mismatch, generation mismatch, or payload digest mismatch"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "410":
+          description: "Plan expired or already consumed"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "412":
+          description: "Stale remote revision"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }
+        "428":
+          description: "Missing strong If-Match precondition"
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/ProblemDetails" } } }

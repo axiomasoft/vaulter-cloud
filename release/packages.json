@@ -1,0 +1,23 @@
+{
+    "schema": "vaulter.release/v2",
+    "php": [
+        {
+            "name": "axiomasoft/vaulter-cloud",
+            "path": "packages/cloud",
+            "split": "axiomasoft/vaulter-cloud",
+            "channel": "private",
+            "release_line": "php-cloud",
+            "tag_prefix": "cloud-v",
+            "license": "proprietary",
+            "access": "restricted",
+            "tested_ranges": {
+                "axiomasoft/vaulter-core": "^1.0",
+                "axiomasoft/vaulter-drive": "^1.0",
+                "axiomasoft/vaulter-documents": "^1.0",
+                "axiomasoft/vaulter-media": "^1.0"
+            }
+        }
+    ],
+    "npm": [],
+    "images": []
+}
